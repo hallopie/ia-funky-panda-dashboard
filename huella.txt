@@ -1,4 +1,4 @@
-2026-11-29 20:49Z supabase
-mario 111525a8441c1f0d
-brisas 71ea2fadd007e27e
-socios d24169335cd8de84
+2026-11-30 16:14Z supabase
+mario d67986cbfeaaa2c4
+brisas cf5fbf5652dfb6ea
+socios 65ba2053a65582f4
