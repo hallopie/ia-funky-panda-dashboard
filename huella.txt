@@ -1,4 +1,4 @@
-2026-12-04 05:36Z supabase
-mario ba42b1d0f01dc3c4
-brisas 3a03708f6dccfaf8
-socios 53813d65b6bef9c6
+2026-12-04 21:07Z supabase
+mario 169c8996fae12780
+brisas 9c97031040ddd211
+socios 49b785a95bf29018
