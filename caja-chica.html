@@ -209,7 +209,7 @@
   </div>
 
   <div id="tab-compras" hidden>
-  <p class="sub">Compras y producto recibido: hielo, pan, insumos, imprevistos. Foto del ticket y la IA lee los productos.</p>
+  <p class="sub">Compras y producto recibido: hielo, pan, insumos, imprevistos. Con foto del ticket, la IA lee los productos; si no hay ticket, captura solo los datos.</p>
 
   <form id="form">
     <label for="sucursal">Sucursal</label>
@@ -231,9 +231,9 @@
     <label for="monto">Monto ($)</label>
     <input type="number" id="monto" step="0.01" min="0" placeholder="0.00" required>
 
-    <label>Foto del ticket</label>
+    <label>Foto del ticket (opcional)</label>
     <div class="filebox" id="fileboxWrap">
-      <input type="file" id="foto" accept="image/*" capture="environment" required>
+      <input type="file" id="foto" accept="image/*" capture="environment">
       <div class="hint" id="fileboxHint">Toca para tomar foto o elegir una imagen</div>
       <img id="preview">
     </div>
@@ -341,13 +341,12 @@ document.getElementById("form").addEventListener("submit", async (e) => {
   const btn = document.getElementById("submitBtn");
   const msg = document.getElementById("msg");
   const file = fotoInput.files[0];
-  if(!file){ msg.className = "err"; msg.textContent = "Falta la foto del ticket."; return; }
 
   btn.disabled = true;
   msg.className = ""; msg.textContent = "Subiendo...";
 
   try{
-    const foto = await fileToBase64(file);
+    const foto = file ? await fileToBase64(file) : null;
     const payload = {
       tipo: "compras",
       rubro: document.getElementById("rubro").value,
@@ -357,9 +356,7 @@ document.getElementById("form").addEventListener("submit", async (e) => {
       reportado_por: USER.label,
       clave: USER.clave,
       proveedor: document.getElementById("proveedor").value,
-      foto_base64: foto.b64,
-      foto_filename: foto.name,
-      foto_mime: foto.mime
+      ...(foto ? { foto_base64: foto.b64, foto_filename: foto.name, foto_mime: foto.mime } : {})
     };
     const res = await fetch(WEBHOOK_URL, {
       method: "POST",
