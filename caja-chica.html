@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Caja · Funky Panda</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --stone:#3A3630; --stone-2:#4A4438; --stone-3:#2C2823; --stone-4:#242019;
+    --gold:#C9A227; --rust:#B5651D; --moss:#5A8577;
+    --parchment:#EDE0C0; --parchment-dim:#B9AC88; --danger:#C0472C;
+    --font-hand:'Kalam', cursive; --font-mono:'Space Mono','Courier New',monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;background:var(--stone-4);color:var(--parchment);font-family:var(--font-mono);}
+  body{min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;}
+  .card{background:var(--stone);border:1.5px solid rgba(201,162,39,.55);border-radius:14px;padding:28px;max-width:420px;width:100%;box-shadow:0 10px 28px rgba(0,0,0,.5);}
+  h1{font-family:var(--font-hand);color:var(--gold);font-size:28px;margin:0 0 4px;}
+  p.sub{color:var(--parchment-dim);font-size:13px;margin:0 0 22px;}
+  label{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--parchment-dim);margin:16px 0 6px;}
+  select, input[type=text], input[type=number]{
+    width:100%;padding:11px 12px;border-radius:4px;border:1px solid var(--stone-2);
+    background:var(--stone-4);color:var(--parchment);font-size:15px;font-family:var(--font-mono);
+  }
+  select:focus, input:focus{outline:none;border-color:var(--gold);}
+  .filebox{border:2px dashed var(--stone-2);border-radius:8px;padding:16px;text-align:center;cursor:pointer;position:relative;}
+  .filebox.has-file{border-color:var(--moss);}
+  .filebox input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;}
+  .filebox .hint{font-size:12px;color:var(--parchment-dim);}
+  #preview{max-width:100%;max-height:220px;border-radius:6px;margin-top:10px;display:none;}
+  button{cursor:pointer;border:none;border-radius:4px;padding:14px 16px;font-size:14px;font-weight:700;
+    width:100%;background:var(--gold);color:#2C2306;text-transform:uppercase;letter-spacing:.04em;
+    font-family:var(--font-mono);margin-top:22px;}
+  button:disabled{opacity:.5;cursor:default;}
+  button:hover:not(:disabled){filter:brightness(1.08);}
+  #msg{font-size:13px;min-height:18px;margin-top:10px;text-align:center;}
+  #msg.ok{color:var(--moss);}
+  #msg.err{color:var(--danger);}
+  .tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px;}
+  .tabs .tab{margin:0;width:auto;flex:1 1 auto;background:var(--stone-4);color:var(--parchment-dim);border:1px solid var(--stone-2);padding:10px 8px;font-size:12px;}
+  .tabs .tab.on{background:var(--gold);color:#2C2306;border-color:var(--gold);}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .row2 label{margin-top:16px;}
+  input[type=date]{width:100%;padding:11px 12px;border-radius:4px;border:1px solid var(--stone-2);background:var(--stone-4);color:var(--parchment);font-size:15px;font-family:var(--font-mono);}
+  .hint2{font-size:11px;color:var(--parchment-dim);margin:6px 0 0;}
+  .msg{font-size:13px;min-height:18px;margin-top:10px;text-align:center;}
+  .msg.ok{color:var(--moss);} .msg.err{color:var(--danger);}
+  .res{margin-top:14px;border:1px solid var(--stone-2);border-radius:8px;padding:12px;font-size:13px;line-height:1.6;}
+  .res b{color:var(--gold);}
+  .who{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--parchment-dim);margin:-2px 0 14px;}
+  .who a{color:var(--gold);text-decoration:none;text-transform:uppercase;letter-spacing:.04em;}
+  .soon{border:2px dashed var(--stone-2);border-radius:8px;padding:28px 16px;text-align:center;color:var(--parchment-dim);font-size:13px;}
+  .rb{margin:14px 0 0;}
+  .rb .top{display:flex;justify-content:space-between;gap:8px;font-size:13px;}
+  .rb .top b{color:var(--parchment);}
+  .bar{height:10px;border-radius:5px;background:var(--stone-4);border:1px solid var(--stone-2);margin:6px 0 3px;overflow:hidden;}
+  .bar i{display:block;height:100%;background:var(--moss);}
+  .bar i.warn{background:var(--gold);} .bar i.over{background:var(--danger);}
+  .rb .sm{font-size:11px;color:var(--parchment-dim);}
+  .rb .sm.over{color:var(--danger);}
+  .tot{margin-top:18px;padding-top:12px;border-top:1px solid var(--stone-2);font-size:13px;display:flex;justify-content:space-between;}
+  .obrow{display:grid;grid-template-columns:1fr 110px;gap:10px;align-items:center;margin-top:10px;font-size:13px;}
+  .obrow input{padding:8px 10px;}
+  .small{width:auto;padding:8px 12px;margin-top:10px;font-size:12px;}
+  [hidden]{display:none !important;}
+  .wordmark{font-family:var(--font-hand);color:var(--gold);font-size:14px;text-align:center;margin-top:18px;opacity:.7;}
+
+  .card{max-width:460px;}
+  .hello{font-family:var(--font-hand);font-size:22px;color:var(--parchment);margin:2px 0 2px;}
+  .hello small{display:block;font-family:var(--font-mono);font-size:12px;color:var(--parchment-dim);}
+  .sec{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--parchment-dim);margin:22px 0 8px;display:flex;justify-content:space-between;align-items:center;}
+  .av{display:flex;gap:10px;align-items:flex-start;border-radius:8px;padding:10px 12px;margin:0 0 8px;font-size:13px;line-height:1.4;background:var(--stone-3);border:1px solid var(--stone-2);border-left:4px solid var(--gold);}
+  .av.alerta{border-left-color:var(--danger);} .av.ok{border-left-color:var(--moss);}
+  .av i{font-style:normal;font-size:16px;line-height:1.2;}
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+  .step{border:1.5px solid var(--stone-2);border-radius:10px;padding:12px 6px;text-align:center;background:var(--stone-3);cursor:pointer;font-size:12px;color:var(--parchment-dim);}
+  .step b{display:block;font-size:22px;margin-bottom:4px;color:var(--parchment-dim);}
+  .step.done{border-color:var(--moss);color:var(--parchment);} .step.done b{color:var(--moss);}
+  .step small{display:block;margin-top:3px;font-size:11px;color:var(--parchment-dim);}
+  .prog{height:8px;border-radius:4px;background:var(--stone-4);border:1px solid var(--stone-2);overflow:hidden;margin:10px 0 0;}
+  .prog i{display:block;height:100%;background:linear-gradient(90deg,var(--rust),var(--gold));transition:width .5s;}
+  .week{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center;font-size:10px;color:var(--parchment-dim);}
+  .week div{padding:6px 0;border-radius:8px;background:var(--stone-3);border:1px solid var(--stone-2);}
+  .week div.full{background:rgba(90,133,119,.25);border-color:var(--moss);color:var(--parchment);}
+  .week div.part{background:rgba(201,162,39,.15);border-color:var(--gold);color:var(--parchment);}
+  .week div.today{outline:1.5px solid var(--gold);}
+  .week b{display:block;font-size:14px;margin-top:2px;}
+  .streak{display:inline-block;background:var(--stone-4);border:1px solid var(--gold);color:var(--gold);border-radius:20px;padding:3px 10px;font-size:12px;}
+  .kpi{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .kpi div{background:var(--stone-3);border:1px solid var(--stone-2);border-radius:10px;padding:10px 12px;font-size:11px;color:var(--parchment-dim);}
+  .kpi b{display:block;font-size:17px;color:var(--parchment);margin-top:3px;}
+  .kpi .up{color:var(--moss);} .kpi .dn{color:var(--danger);}
+  .hist{font-size:13px;}
+  .hist .it{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dashed var(--stone-2);}
+  .hist .it span{color:var(--parchment-dim);font-size:11px;display:block;}
+  .hist .it em{font-style:normal;color:var(--gold);white-space:nowrap;}
+  .uso{width:100%;border-collapse:collapse;font-size:12px;}
+  .uso th,.uso td{padding:6px 2px;text-align:center;border-bottom:1px solid var(--stone-2);}
+  .uso th{color:var(--parchment-dim);font-weight:400;font-size:10px;} .uso td.l{text-align:left;color:var(--parchment);}
+  .uso .y{color:var(--moss);} .uso .n{color:var(--danger);opacity:.7;}
+  .pill{font-size:11px;background:var(--stone-4);border:1px solid var(--stone-2);border-radius:20px;padding:4px 10px;color:var(--parchment-dim);}
+  select#in_suc{width:auto;padding:5px 8px;font-size:12px;}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Caja</h1>
+  <div id="login">
+    <p class="sub">Entra con tu clave para registrar.</p>
+    <form id="formLogin">
+      <label for="clave">Tu clave</label>
+      <input type="password" id="clave" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="Ej. 01" required>
+      <button type="submit">Entrar</button>
+      <div id="loginMsg" class="msg"></div>
+    </form>
+  </div>
+  <div id="app" hidden>
+  <div class="who"><span id="whoTxt"></span><a href="#" id="salir">Salir</a></div>
+  <div class="tabs">
+    <button type="button" class="tab on" data-tab="inicio">Inicio</button>
+    <button type="button" class="tab" data-tab="compras">Compras</button>
+    <button type="button" class="tab" data-tab="apertura">Apertura</button>
+    <button type="button" class="tab" data-tab="cierre">Cierre</button>
+    <button type="button" class="tab" data-tab="semana">Semana</button>
+    <button type="button" class="tab" id="tabObj" data-tab="objetivos" hidden>Objetivos</button>
+  </div>
+
+
+  <div id="tab-inicio">
+    <div class="hello" id="inHello"></div>
+    <div class="sec"><span>Avisos</span><select id="in_suc"><option value="todas">Todas</option><option value="San Miguel">San Miguel</option><option value="Brisas">Brisas</option></select></div>
+    <div id="inAvisos"></div>
+    <div id="inBody"></div>
+    <div id="inMsg" class="msg"></div>
+    <button type="button" class="small" id="inRef">Actualizar</button>
+  </div>
+
+  <div id="tab-semana" hidden>
+    <p class="sub">Lo gastado de caja chica esta semana (lunes a domingo) contra el objetivo de cada rubro.</p>
+    <label for="se_sucursal">Sucursal</label>
+    <select id="se_sucursal"><option value="">Selecciona...</option><option value="San Miguel">San Miguel</option><option value="Brisas">Brisas</option></select>
+    <div id="seSemana" class="hint2"></div>
+    <div id="seBody"></div>
+    <div id="seMsg" class="msg"></div>
+    <button type="button" class="small" id="seRef">Actualizar</button>
+  </div>
+
+  <div id="tab-objetivos" hidden>
+    <p class="sub">Fija cuánto puede gastar cada sucursal por rubro. Si no cambias nada, se queda el objetivo de la semana anterior.</p>
+    <div class="row2">
+      <div><label for="ob_sucursal">Sucursal</label>
+      <select id="ob_sucursal"><option value="">Selecciona...</option><option value="San Miguel">San Miguel</option><option value="Brisas">Brisas</option></select></div>
+      <div><label for="ob_semana">Semana</label>
+      <select id="ob_semana"><option value="0">Esta semana</option><option value="1">Próxima semana</option></select></div>
+    </div>
+    <div id="obSemana" class="hint2"></div>
+    <div id="obRows"></div>
+    <button type="button" id="obBtn">Guardar objetivos</button>
+    <div id="obMsg" class="msg"></div>
+  </div>
+
+  <div id="tab-apertura" hidden>
+    <p class="sub">Lo primero al abrir: cuenta el efectivo que hay en caja y regístralo.</p>
+    <form id="formAp">
+      <label for="ap_sucursal">Sucursal</label>
+      <select id="ap_sucursal" required>
+        <option value="">Selecciona...</option>
+        <option value="San Miguel">San Miguel</option>
+        <option value="Brisas">Brisas</option>
+      </select>
+      <label for="ap_fecha">Fecha</label><input type="date" id="ap_fecha" required>
+      <label for="ap_abre">Con cuánto abres caja ($)</label>
+      <input type="number" id="ap_abre" step="0.01" min="0" inputmode="decimal" placeholder="0.00" required>
+      <p class="hint2">Cuenta billetes y monedas. Si hubo algún pago antes de abrir, anótalo aquí ya descontado.</p>
+      <button type="submit" id="apBtn">Registrar apertura</button>
+      <div id="apMsg" class="msg"></div>
+    </form>
+  </div>
+
+  <div id="tab-cierre" hidden>
+    <p class="sub">Al cerrar: cuenta el efectivo que queda en caja y captura salidas y propinas.</p>
+    <form id="formCi">
+      <label for="ci_sucursal">Sucursal</label>
+      <select id="ci_sucursal" required>
+        <option value="">Selecciona...</option>
+        <option value="San Miguel">San Miguel</option>
+        <option value="Brisas">Brisas</option>
+      </select>
+      <label for="ci_fecha">Fecha</label><input type="date" id="ci_fecha" required>
+      <label for="ci_abre">Con cuánto abriste ($)</label>
+      <input type="number" id="ci_abre" step="0.01" min="0" inputmode="decimal" placeholder="0.00 (se llena solo)">
+      <label for="ci_cierre">Efectivo que queda en caja al cerrar ($)</label>
+      <input type="number" id="ci_cierre" step="0.01" min="0" inputmode="decimal" placeholder="0.00" required>
+      <label for="ci_salidas">Otras salidas de efectivo ($)</label>
+      <input type="number" id="ci_salidas" step="0.01" min="0" inputmode="decimal" placeholder="0.00">
+      <p class="hint2">Solo lo que no registraste en Compras (por ejemplo, pagos al plomero o a proveedores).</p>
+      <div class="row2">
+        <div><label for="ci_pcash">Propinas efectivo ($)</label><input type="number" id="ci_pcash" step="0.01" min="0" inputmode="decimal" placeholder="0.00"></div>
+        <div><label for="ci_ptj">Propinas tarjeta ($)</label><input type="number" id="ci_ptj" step="0.01" min="0" inputmode="decimal" placeholder="0.00"></div>
+      </div>
+      <label for="ci_notas">Notas (opcional)</label>
+      <input type="text" id="ci_notas" placeholder="Algo que debamos saber">
+      <button type="submit" id="ciBtn">Registrar cierre</button>
+      <div id="ciMsg" class="msg"></div>
+      <div id="ciRes" class="res" hidden></div>
+    </form>
+  </div>
+
+  <div id="tab-compras" hidden>
+  <p class="sub">Compras y producto recibido: hielo, pan, insumos, imprevistos. Con foto del ticket, la IA lee los productos; si no hay ticket, captura solo los datos.</p>
+
+  <form id="form">
+    <label for="sucursal">Sucursal</label>
+    <select id="sucursal" required>
+      <option value="">Selecciona...</option>
+      <option value="San Miguel">San Miguel</option>
+      <option value="Brisas">Brisas</option>
+    </select>
+
+    <label for="rubro">Rubro</label>
+    <select id="rubro" required><option value="">Selecciona...</option></select>
+
+    <label for="proveedor">Proveedor</label>
+    <input type="text" id="proveedor" placeholder="¿A quién se le compró?" required>
+
+    <label for="concepto">¿En qué se gastó?</label>
+    <input type="text" id="concepto" placeholder="Ej. Hielo, pan, gas..." required>
+
+    <label for="monto">Monto ($)</label>
+    <input type="number" id="monto" step="0.01" min="0" placeholder="0.00" required>
+
+    <label>Foto del ticket (opcional)</label>
+    <div class="filebox" id="fileboxWrap">
+      <input type="file" id="foto" accept="image/*" capture="environment">
+      <div class="hint" id="fileboxHint">Toca para tomar foto o elegir una imagen</div>
+      <img id="preview">
+    </div>
+
+    <button type="submit" id="submitBtn">Registrar compra</button>
+    <div id="msg"></div>
+  </form>
+  </div>
+  </div>
+  <div class="wordmark">Sótano Bajo · Funky Panda</div>
+</div>
+
+<script>
+
+// ---------- Acceso por clave ----------
+// Para dar de alta a alguien: agrega su clave y su nombre aquí.
+const USUARIOS = {
+  "01": "Raquel",
+  "02": "Salvador",
+  "03": "Mario",
+  "04": "Cajero Brisas"
+};
+let USER = { clave: "", nombre: "", label: "" };
+const IDLE_MS = 5 * 60 * 1000; let idleT = null;
+function ss(k, v){ try{ if(v === undefined) return sessionStorage.getItem(k); if(v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); }catch(e){ return null; } }
+function entrar(clave){
+  USER = { clave, nombre: USUARIOS[clave], label: clave + " · " + USUARIOS[clave] };
+  ss("clave", clave);
+  document.getElementById("login").hidden = true; document.getElementById("app").hidden = false;
+  document.getElementById("whoTxt").textContent = "Registrando como " + USER.label;
+  document.getElementById("tabObj").hidden = (clave !== "03");
+  resetIdle();
+  if(typeof cargaInicio === "function") setTimeout(cargaInicio, 0);
+}
+function salir(){
+  USER = { clave: "", nombre: "", label: "" }; ss("clave", null);
+  document.getElementById("app").hidden = true; document.getElementById("login").hidden = false;
+  document.getElementById("tabObj").hidden = true;
+  document.getElementById("clave").value = ""; document.getElementById("loginMsg").textContent = "";
+}
+function resetIdle(){ clearTimeout(idleT); idleT = setTimeout(salir, IDLE_MS); }
+["click","keydown","touchstart"].forEach(ev => document.addEventListener(ev, () => { if(USER.clave) resetIdle(); }));
+document.getElementById("formLogin").addEventListener("submit", e => {
+  e.preventDefault();
+  const c = document.getElementById("clave").value.trim();
+  if(USUARIOS[c]) entrar(c);
+  else { const m = document.getElementById("loginMsg"); m.className = "msg err"; m.textContent = "Clave incorrecta."; document.getElementById("clave").value = ""; }
+});
+document.getElementById("salir").addEventListener("click", e => { e.preventDefault(); salir(); });
+{ const c0 = ss("clave"); if(c0 && USUARIOS[c0]) entrar(c0); }
+const WEBHOOK_URL = "https://wwgjsfkvegxqflpjlaqu.supabase.co/functions/v1/fp-caja";
+
+const fotoInput = document.getElementById("foto");
+const preview = document.getElementById("preview");
+const fileboxWrap = document.getElementById("fileboxWrap");
+const fileboxHint = document.getElementById("fileboxHint");
+
+fotoInput.addEventListener("change", () => {
+  const file = fotoInput.files[0];
+  if(!file) return;
+  fileboxWrap.classList.add("has-file");
+  fileboxHint.textContent = file.name;
+  const reader = new FileReader();
+  reader.onload = e => { preview.src = e.target.result; preview.style.display = "block"; };
+  reader.readAsDataURL(file);
+});
+
+document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === t));
+  document.getElementById("tab-inicio").hidden = t.dataset.tab !== "inicio";
+  document.getElementById("tab-compras").hidden = t.dataset.tab !== "compras";
+  document.getElementById("tab-apertura").hidden = t.dataset.tab !== "apertura";
+  document.getElementById("tab-cierre").hidden = t.dataset.tab !== "cierre";
+  document.getElementById("tab-semana").hidden = t.dataset.tab !== "semana";
+  document.getElementById("tab-objetivos").hidden = t.dataset.tab !== "objetivos";
+  if(t.dataset.tab === "inicio") cargaInicio();
+  if(t.dataset.tab === "cierre") prefillAbre();
+  if(t.dataset.tab === "semana") cargaSemana(false);
+  if(t.dataset.tab === "objetivos") cargaObjetivos();
+}));
+
+function rawBase64(file){
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve({ b64: reader.result.split(",")[1], mime: file.type || "image/jpeg", name: file.name || "ticket.jpg" });
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+// Reduce la foto a máx. 1600 px y JPEG: pesa menos, entra en Airtable y la IA la lee bien.
+async function fileToBase64(file){
+  try{
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    const url = c.toDataURL("image/jpeg", 0.85);
+    return { b64: url.split(",")[1], mime: "image/jpeg", name: (file.name || "ticket").replace(/\.[^.]+$/, "") + ".jpg" };
+  } catch(e){ return rawBase64(file); }
+}
+
+document.getElementById("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("submitBtn");
+  const msg = document.getElementById("msg");
+  const file = fotoInput.files[0];
+
+  btn.disabled = true;
+  msg.className = ""; msg.textContent = "Subiendo...";
+
+  try{
+    const foto = file ? await fileToBase64(file) : null;
+    const payload = {
+      tipo: "compras",
+      rubro: document.getElementById("rubro").value,
+      sucursal: document.getElementById("sucursal").value,
+      concepto: document.getElementById("concepto").value,
+      monto: Number(document.getElementById("monto").value),
+      reportado_por: USER.label,
+      clave: USER.clave,
+      proveedor: document.getElementById("proveedor").value,
+      ...(foto ? { foto_base64: foto.b64, foto_filename: foto.name, foto_mime: foto.mime } : {})
+    };
+    const res = await fetch(WEBHOOK_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    if(!res.ok) throw new Error("respuesta " + res.status);
+    msg.className = "ok";
+    msg.textContent = "¡Listo! Compra registrada.";
+    document.getElementById("form").reset();
+    preview.style.display = "none";
+    fileboxWrap.classList.remove("has-file");
+    fileboxHint.textContent = "Toca para tomar foto o elegir una imagen";
+  } catch(err){
+    msg.className = "err";
+    msg.textContent = "No se pudo registrar: " + err.message + ". Intenta de nuevo.";
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// ---------- Apertura / Cierre ----------
+const CIERRE_URL = WEBHOOK_URL;   // un solo endpoint para todo (Supabase)
+const TURNO = "Tarde";
+const hoy = () => new Date().toLocaleDateString("sv-SE", { timeZone: "America/Mexico_City" });
+const peso = n => (n === "" || n == null || isNaN(Number(n))) ? "—" : Number(n).toLocaleString("es-MX", { style: "currency", currency: "MXN" });
+const num = id => { const v = document.getElementById(id).value; return v === "" ? "" : Number(v); };
+const store = {
+  get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+};
+const keyAp = (s,f,t) => "abre|" + s + "|" + f + "|" + t;
+
+["ap_fecha","ci_fecha"].forEach(id => document.getElementById(id).value = hoy());
+["ap_sucursal","ci_sucursal"].forEach(id => { const v = store.get("sucursal"); if(v) document.getElementById(id).value = v; });
+
+function prefillAbre(){
+  const s = document.getElementById("ci_sucursal").value, f = document.getElementById("ci_fecha").value, t = TURNO;
+  const v = store.get(keyAp(s,f,t));
+  if(v !== null && document.getElementById("ci_abre").value === "") document.getElementById("ci_abre").value = v;
+}
+["ci_sucursal","ci_fecha"].forEach(id => document.getElementById(id).addEventListener("change", () => { document.getElementById("ci_abre").value = ""; prefillAbre(); }));
+
+async function postJSON(payload){
+  const res = await fetch(CIERRE_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+  if(!res.ok) throw new Error("respuesta " + res.status);
+  let data = {}; try{ data = await res.json(); }catch(e){}
+  return data;
+}
+
+document.getElementById("formAp").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("apBtn"), msg = document.getElementById("apMsg");
+  const s = document.getElementById("ap_sucursal").value, f = document.getElementById("ap_fecha").value, t = TURNO;
+  const abre = num("ap_abre");
+  if(abre === ""){ msg.className = "msg err"; msg.textContent = "Escribe con cuánto abres."; return; }
+  btn.disabled = true; msg.className = "msg"; msg.textContent = "Guardando...";
+  try{
+    await postJSON({ tipo: "apertura", sucursal: s, fecha: f, turno: t, abre_caja: abre, reportado_por: USER.label, clave: USER.clave });
+    store.set(keyAp(s,f,t), String(abre)); store.set("sucursal", s);
+    document.getElementById("ci_sucursal").value = s;
+    msg.className = "msg ok"; msg.textContent = "¡Listo! Apertura registrada: " + peso(abre) + ".";
+    document.getElementById("ap_abre").value = "";
+  }catch(err){
+    msg.className = "msg err"; msg.textContent = "No se pudo registrar: " + err.message + ". Intenta de nuevo.";
+  }finally{ btn.disabled = false; }
+});
+
+document.getElementById("formCi").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("ciBtn"), msg = document.getElementById("ciMsg"), res = document.getElementById("ciRes");
+  const s = document.getElementById("ci_sucursal").value, f = document.getElementById("ci_fecha").value, t = TURNO;
+  const cierre = num("ci_cierre");
+  if(cierre === ""){ msg.className = "msg err"; msg.textContent = "Falta el efectivo que queda en caja."; return; }
+  btn.disabled = true; msg.className = "msg"; msg.textContent = "Guardando..."; res.hidden = true;
+  const payload = {
+    tipo: "cierre", sucursal: s, fecha: f, turno: t,
+    cierre_caja: cierre,
+    cierre_final: cierre,                      // lo que queda en caja es el "abre" del siguiente turno
+    otras_salidas: num("ci_salidas") === "" ? 0 : num("ci_salidas"),
+    propinas_cash: num("ci_pcash") === "" ? 0 : num("ci_pcash"),
+    propinas_tj: num("ci_ptj") === "" ? 0 : num("ci_ptj"),
+    reportado_por: USER.label,
+    clave: USER.clave,
+    notas: document.getElementById("ci_notas").value
+  };
+  const abre = num("ci_abre"); if(abre !== "") payload.abre_caja = abre;
+  try{
+    const d = await postJSON(payload);
+    store.set("sucursal", s);
+    msg.className = "msg ok"; msg.textContent = "¡Listo! Cierre registrado.";
+    if(d && d.estado){
+      let t2 = "<b>Abriste con:</b> " + peso(d.abre) + "<br><b>Ventas en efectivo (Poster):</b> " + peso(d.efectivo_poster) + "<br><b>Salidas:</b> " + peso(d.incidencias) + "<br><b>Debía haber:</b> " + peso(d.comprobacion);
+      if(d.estado === "Pendiente Poster") t2 += "<br><br>Poster aún no manda las ventas de hoy; la comparación se hace en la noche.";
+      else t2 += "<br><b>Diferencia:</b> " + peso(d.diferencia) + " — " + d.estado;
+      res.innerHTML = t2; res.hidden = false;
+    }
+    ["ci_cierre","ci_salidas","ci_pcash","ci_ptj","ci_notas","ci_abre"].forEach(id => document.getElementById(id).value = "");
+  }catch(err){
+    msg.className = "msg err"; msg.textContent = "No se pudo registrar: " + err.message + ". Intenta de nuevo.";
+  }finally{ btn.disabled = false; }
+});
+
+// ---------- Rubros, objetivos y resumen semanal ----------
+const RUBROS = ["Carne","Mariscos","Verduras y fruta","Abarrotes","Refrescos","Alcohol","Costco","Toyo","Desechables y limpieza","Otros"];
+{ const sel = document.getElementById("rubro"); RUBROS.forEach(r => { const o = document.createElement("option"); o.value = r; o.textContent = r; sel.appendChild(o); }); }
+function addDays(iso, n){ const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.toLocaleDateString("sv-SE"); }
+function lunesDe(iso){ const d = new Date(iso + "T12:00:00"); return addDays(iso, -((d.getDay() + 6) % 7)); }
+const fmtF = iso => new Date(iso + "T12:00:00").toLocaleDateString("es-MX", { day: "numeric", month: "short" });
+const semanaHoy = () => lunesDe(hoy());
+["se_sucursal","ob_sucursal"].forEach(id => { const v = store.get("sucursal"); if(v) document.getElementById(id).value = v; });
+
+// Objetivo vigente por rubro: el más reciente ≤ semana pedida (si no se cambió, se arrastra el de la semana anterior)
+function objetivosVigentes(rows){
+  const m = {};
+  (rows || []).forEach(r => { if(r.Rubro && !(r.Rubro in m)) m[r.Rubro] = Number(r.Objetivo) || 0; }); // vienen ordenados de más nuevo a más viejo
+  return m;
+}
+async function traeResumen(sucursal, inicio){
+  return postJSON({ tipo: "resumen", sucursal, semana_inicio: inicio, semana_fin: addDays(inicio, 6), clave: USER.clave });
+}
+const cache = {};
+async function resumenCache(sucursal, inicio, force){
+  const k = sucursal + "|" + inicio, c = cache[k];
+  if(!force && c && Date.now() - c.t < 60000) return c.d;
+  const d = await traeResumen(sucursal, inicio); cache[k] = { t: Date.now(), d }; return d;
+}
+async function cargaSemana(force){
+  const s = document.getElementById("se_sucursal").value, body = document.getElementById("seBody"), msg = document.getElementById("seMsg");
+  const ini = semanaHoy();
+  document.getElementById("seSemana").textContent = "Semana del " + fmtF(ini) + " al " + fmtF(addDays(ini, 6));
+  if(!s){ body.innerHTML = ""; msg.textContent = ""; return; }
+  msg.className = "msg"; msg.textContent = "Cargando...";
+  try{
+    const d = await resumenCache(s, ini, force);
+    const obj = objetivosVigentes(d.objetivos), gasto = {};
+    (d.gastos || []).forEach(g => { const r = g.Subcategoria || "Sin rubro"; gasto[r] = (gasto[r] || 0) + (Number(g.Total) || 0); });
+    const nombres = RUBROS.concat(Object.keys(gasto).filter(r => !RUBROS.includes(r)));
+    let html = "", tg = 0, to = 0;
+    nombres.forEach(r => {
+      const g = gasto[r] || 0, o = obj[r] || 0;
+      if(!g && !o) return;
+      tg += g; to += o;
+      const pct = o ? g / o * 100 : 0, cls = !o ? "" : pct > 100 ? "over" : pct >= 80 ? "warn" : "";
+      const sm = !o ? "Sin objetivo fijado" : g > o ? "Te pasaste por " + peso(g - o) : "Te quedan " + peso(o - g);
+      html += '<div class="rb"><div class="top"><b>' + r + '</b><span>' + peso(g) + (o ? " / " + peso(o) : "") + '</span></div>' +
+        '<div class="bar"><i class="' + cls + '" style="width:' + Math.min(100, pct) + '%"></i></div><div class="sm ' + cls + '">' + sm + '</div></div>';
+    });
+    html = html ? html + '<div class="tot"><b>Total semana</b><span>' + peso(tg) + (to ? " / " + peso(to) : "") + '</span></div>' : '<div class="soon">Aún no hay gastos ni objetivos esta semana.</div>';
+    body.innerHTML = html; msg.textContent = "";
+  }catch(err){ msg.className = "msg err"; msg.textContent = "No se pudo cargar: " + err.message; }
+}
+document.getElementById("se_sucursal").addEventListener("change", () => { store.set("sucursal", document.getElementById("se_sucursal").value); cargaSemana(false); });
+document.getElementById("seRef").addEventListener("click", () => cargaSemana(true));
+
+// --- Objetivos (solo clave 03) ---
+const semanaObj = () => addDays(semanaHoy(), 7 * Number(document.getElementById("ob_semana").value));
+async function cargaObjetivos(){
+  const s = document.getElementById("ob_sucursal").value, rows = document.getElementById("obRows"), msg = document.getElementById("obMsg");
+  const ini = semanaObj();
+  document.getElementById("obSemana").textContent = "Semana del " + fmtF(ini) + " al " + fmtF(addDays(ini, 6));
+  msg.textContent = "";
+  if(!s){ rows.innerHTML = ""; return; }
+  msg.className = "msg"; msg.textContent = "Cargando...";
+  try{
+    const d = await traeResumen(s, ini), obj = objetivosVigentes(d.objetivos);
+    rows.innerHTML = RUBROS.map((r, i) => '<div class="obrow"><span>' + r + '</span><input type="number" step="50" min="0" inputmode="decimal" id="obr' + i + '" placeholder="0" value="' + (obj[r] || "") + '"></div>').join("");
+    msg.textContent = "";
+  }catch(err){ msg.className = "msg err"; msg.textContent = "No se pudo cargar: " + err.message; }
+}
+["ob_sucursal","ob_semana"].forEach(id => document.getElementById(id).addEventListener("change", cargaObjetivos));
+document.getElementById("obBtn").addEventListener("click", async () => {
+  const s = document.getElementById("ob_sucursal").value, msg = document.getElementById("obMsg"), btn = document.getElementById("obBtn");
+  if(USER.clave !== "03"){ msg.className = "msg err"; msg.textContent = "Solo Mario puede fijar objetivos."; return; }
+  if(!s){ msg.className = "msg err"; msg.textContent = "Elige la sucursal."; return; }
+  const ini = semanaObj(), recs = [];
+  RUBROS.forEach((r, i) => { const el = document.getElementById("obr" + i); if(el && el.value !== "") recs.push({ fields: { "Clave": s + "|" + ini + "|" + r, "Sucursal": s, "Semana Inicio": ini, "Rubro": r, "Objetivo": Number(el.value), "Fijado Por": USER.label } }); });
+  if(!recs.length){ msg.className = "msg err"; msg.textContent = "Pon al menos un objetivo."; return; }
+  btn.disabled = true; msg.className = "msg"; msg.textContent = "Guardando...";
+  try{
+    await postJSON({ tipo: "guardar", clave: USER.clave, sucursal: s, semana_inicio: ini, registros_json: JSON.stringify(recs) });
+    Object.keys(cache).forEach(k => delete cache[k]);
+    msg.className = "msg ok"; msg.textContent = "¡Listo! Objetivos guardados para " + s + ".";
+  }catch(err){ msg.className = "msg err"; msg.textContent = "No se pudo guardar: " + err.message; }
+  finally{ btn.disabled = false; }
+});
+
+// ---------- Inicio: avisos, mi día, metas ----------
+const INICIO_URL = "https://wwgjsfkvegxqflpjlaqu.supabase.co/functions/v1/fp-inicio";
+const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const DIAS = ["D","L","M","M","J","V","S"];
+function irTab(t){ const b = document.querySelector('.tab[data-tab="' + t + '"]'); if(b) b.click(); }
+function sucDefault(){ return USER.clave === "03" ? "todas" : USER.clave === "04" ? "Brisas" : "San Miguel"; }
+async function cargaInicio(){
+  const sel = document.getElementById("in_suc"), msg = document.getElementById("inMsg");
+  if(!sel.dataset.init){ sel.value = sucDefault(); sel.dataset.init = "1"; }
+  const hr = new Date().toLocaleString("en-GB", { timeZone: "America/Mexico_City", hour: "2-digit", hour12: false });
+  document.getElementById("inHello").innerHTML = (Number(hr) < 12 ? "Buenos días" : Number(hr) < 19 ? "Buenas tardes" : "Buenas noches") + ", " + esc(USER.nombre) + '<small>' + new Date().toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Mexico_City" }) + '</small>';
+  msg.className = "msg"; msg.textContent = "Cargando...";
+  try{
+    const d = await (async () => {
+      const r = await fetch(INICIO_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clave: USER.clave, sucursal: sel.value, reportado_por: USER.label }) });
+      if(!r.ok) throw new Error("respuesta " + r.status); return r.json();
+    })();
+    msg.textContent = "";
+    const ic = { alerta: "🔴", aviso: "🟡", ok: "🟢" };
+    document.getElementById("inAvisos").innerHTML = d.avisos.length
+      ? d.avisos.map(a => '<div class="av ' + a.nivel + '"><i>' + ic[a.nivel] + '</i><span>' + esc(a.texto) + '</span></div>').join("")
+      : '<div class="av ok"><i>🟢</i><span>Todo al día. ¡Buen trabajo!</span></div>';
+    let h = "";
+    d.sucursales.forEach(su => {
+      const hoyS = su.hoy, comp = hoyS.compras, nComp = comp.length, totC = comp.reduce((a, c) => a + Number(c.total || 0), 0);
+      const hechos = [hoyS.apertura.hecha, nComp > 0, hoyS.cierre.hecho], pts = hechos.filter(Boolean).length;
+      h += '<div class="sec"><span>' + (d.sucursales.length > 1 ? esc(su.sucursal) + " · " : "") + 'Mi día</span>' + (su.racha >= 2 ? '<span class="streak">🔥 ' + su.racha + ' días de racha</span>' : "") + '</div>';
+      h += '<div class="steps">' +
+        '<div class="step ' + (hechos[0] ? "done" : "") + '" data-go="apertura"><b>' + (hechos[0] ? "✓" : "1") + '</b>Apertura<small>' + (hechos[0] ? peso(hoyS.apertura.abre) : "pendiente") + '</small></div>' +
+        '<div class="step ' + (hechos[1] ? "done" : "") + '" data-go="compras"><b>' + (hechos[1] ? "✓" : "2") + '</b>Compras<small>' + (nComp ? nComp + " · " + peso(totC) : "toca para agregar") + '</small></div>' +
+        '<div class="step ' + (hechos[2] ? "done" : "") + '" data-go="cierre"><b>' + (hechos[2] ? "✓" : "3") + '</b>Cierre<small>' + (hechos[2] ? (hoyS.cierre.estado || "listo") : "pendiente") + '</small></div></div>' +
+        '<div class="prog"><i style="width:' + Math.round(pts / 3 * 100) + '%"></i></div>';
+      if(nComp) h += '<div class="hist" style="margin-top:10px">' + comp.slice(0, 5).map(c => '<div class="it"><div>' + esc(c.concepto || "Compra") + '<span>' + esc(c.rubro || "") + (c.hora ? " · " + esc(c.hora) : "") + (c.ticket ? " · 📷" : "") + '</span></div><em>' + peso(c.total) + '</em></div>').join("") + '</div>';
+      // semana
+      h += '<div class="sec"><span>Últimos 7 días</span></div><div class="week">' + su.dias.map((x, i) => {
+        const k = (x.apertura ? 1 : 0) + (x.compras ? 1 : 0) + (x.cierre ? 1 : 0), dw = new Date(x.fecha + "T12:00:00").getDay();
+        return '<div class="' + (k === 3 ? "full" : k ? "part" : "") + (i === 6 ? " today" : "") + '">' + DIAS[dw] + '<b>' + (k === 3 ? "★" : k ? k + "/3" : "·") + '</b></div>';
+      }).join("") + '</div>';
+      // metas
+      const sm = su.semana, obj = sm.objetivos, nombres = Object.keys(obj).filter(r => obj[r] > 0);
+      h += '<div class="sec"><span>Metas de la semana</span></div>';
+      if(nombres.length){
+        h += nombres.map(r => { const g = sm.gasto[r] || 0, o = obj[r], pct = g / o * 100, cls = pct > 100 ? "over" : pct >= 80 ? "warn" : "";
+          return '<div class="rb"><div class="top"><b>' + esc(r) + '</b><span>' + peso(g) + " / " + peso(o) + '</span></div><div class="bar"><i class="' + cls + '" style="width:' + Math.min(100, pct) + '%"></i></div><div class="sm ' + cls + '">' + (g > o ? "Te pasaste " + peso(g - o) : "Te quedan " + peso(o - g)) + '</div></div>'; }).join("");
+      } else h += '<div class="soon">Aún no hay objetivos de gasto para esta sucursal.</div>';
+      const dv = sm.ventas_anterior ? (sm.ventas - sm.ventas_anterior) / sm.ventas_anterior * 100 : null;
+      h += '<div class="kpi" style="margin-top:12px"><div>Ventas de la semana<b>' + peso(sm.ventas) + '</b>' + sm.ventas_dias + ' días de Poster</div><div>Semana pasada<b>' + peso(sm.ventas_anterior) + '</b>' + (dv == null ? "" : '<span class="' + (dv >= 0 ? "up" : "dn") + '">' + (sm.ventas_dias < 7 ? "semana en curso" : (dv >= 0 ? "▲ " : "▼ ") + Math.abs(dv).toFixed(0) + "%") + '</span>') + '</div></div>';
+      // uso (Mario)
+      if(USER.clave === "03"){
+        h += '<div class="sec"><span>¿Están usando la app? · ' + esc(su.sucursal) + '</span></div><table class="uso"><tr><th></th>' + su.dias.map(x => '<th>' + DIAS[new Date(x.fecha + "T12:00:00").getDay()] + '</th>').join("") + '</tr>' +
+          [["Apertura", x => x.apertura], ["Compras", x => x.compras > 0], ["Cierre", x => x.cierre]].map(([n, f]) => '<tr><td class="l">' + n + '</td>' + su.dias.map(x => '<td class="' + (f(x) ? "y" : "n") + '">' + (f(x) ? "●" : "○") + '</td>').join("") + '</tr>').join("") + '</table>';
+      }
+    });
+    // lo que he hecho
+    h += '<div class="sec"><span>Lo que he registrado</span><span class="pill">' + d.mis_registros.length + ' recientes</span></div>';
+    h += d.mis_registros.length ? '<div class="hist">' + d.mis_registros.map(m => '<div class="it"><div>' + ({compra:"🛒",apertura:"🔓",cierre:"🔒"}[m.tipo]) + " " + esc(m.texto) + '<span>' + fmtF(m.fecha) + " · " + esc(m.sucursal) + '</span></div><em>' + peso(m.monto) + '</em></div>').join("") + '</div>'
+      : '<div class="soon">Todavía no has registrado nada con tu clave. Empieza con la apertura.</div>';
+    document.getElementById("inBody").innerHTML = h;
+    document.querySelectorAll("#inBody .step").forEach(el => el.addEventListener("click", () => irTab(el.dataset.go)));
+  }catch(err){ msg.className = "msg err"; msg.textContent = "No se pudo cargar: " + err.message; }
+}
+document.getElementById("in_suc").addEventListener("change", cargaInicio);
+document.getElementById("inRef").addEventListener("click", cargaInicio);
+</script>
+</body>
+</html>
