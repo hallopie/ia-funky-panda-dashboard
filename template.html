@@ -100,12 +100,17 @@ const BC={B:'var(--s1)',S:'var(--s2)'};
 const GC={}; M.grupos.forEach((g,i)=>GC[g]='var(--s'+(i+1)+')');
 const CATN=M.cat;
 
-const st={br:DATA.branches.length>1?'ALL':DATA.branches[0],per:'all',gran:'d',tbl:{}};
+const st={br:DATA.branches.length>1?'ALL':DATA.branches[0],per:'sel',gran:'d',tbl:{},ms:new Set()};
 const last=M.ultimoCorte;
 const months=[...new Set(DATA.daily.map(x=>x.d.slice(0,7)))].sort();
+const _ld=pd(last),_me=new Date(Date.UTC(_ld.getUTCFullYear(),_ld.getUTCMonth()+1,0)).toISOString().slice(0,10);
+const mClosed=months.filter(m=>!(last<_me&&m===last.slice(0,7)));   // meses cerrados (el mes en curso queda fuera)
+const mAvail=FULL?months:mClosed;
+st.ms=new Set(mClosed);
 
 function inPer(d){
   if(st.per==='all')return true;
+  if(st.per==='sel')return st.ms.has(d.slice(0,7));
   if(st.per==='7d')return d>addD(last,-7);
   if(st.per==='30d')return d>addD(last,-30);
   return d.slice(0,7)===st.per;
@@ -383,6 +388,34 @@ function render(){
       `<p class="note" style="margin-top:8px">Memo (${ult.n.toLowerCase()}, fuera del P&amp;L): obra ${peso(ult.P.inv)} · préstamos ${peso(ult.P.pre)} · sin clasificar ${peso(ult.P.sc)}. El mes en curso es parcial (solo los días con venta), así que su cambio en pesos contra el mes anterior no es equivalente: compara mejor el % de ventas.${cols.some(c=>c.P.sinG)?' <b>*</b> Periodo sin gastos capturados todavía (insumos y operativos): la utilidad se ve más alta de lo real hasta que se carguen.':''}${cols.some(c=>c.flag)?' <b>†</b> Los movimientos bancarios están cargados solo hasta el '+lbl(M.bancoHasta)+': insumos y gastos operativos de este mes están incompletos y la utilidad se ve más alta de lo real.':''}</p></div>`;
   }
 
+  if(!FULL){
+    const ms_=mAvail.filter(m=>st.per==='sel'&&st.ms.has(m));
+    const brF=x=>st.br==='ALL'||x.b===st.br;
+    const BK=['Nómina','Insumos','Servicios','Operativos','Comisiones','Inversión','Préstamos','Sin clasificar'];
+    const col=m=>{const v=DATA.daily.filter(x=>brF(x)&&x.d.slice(0,7)===m).reduce((a,x)=>a+(x.ing||0),0),g=DATA.gastos.filter(x=>brF(x)&&x.d.slice(0,7)===m&&x.bk!=='No FP');
+      const by={};BK.forEach(k=>by[k]=g.filter(x=>x.bk===k).reduce((a,x)=>a+x.t,0));
+      const o=g.filter(x=>!BK.includes(x.bk)).reduce((a,x)=>a+x.t,0);by['Operativos']+=o;
+      const tg=BK.reduce((a,k)=>a+by[k],0);return {v,by,tg,r:v-tg}};
+    if(ms_.length){
+      const DD=DATA.daily.filter(x=>brF(x)&&st.ms.has(x.d.slice(0,7))).sort((p,q)=>q.d<p.d?-1:1);
+      const ot=x=>(x.cl||0)+(x.mp||0)+(x.pw||0), f=n=>n?peso(n):'—';
+      const tot=DD.reduce((t,x)=>({ef:t.ef+(x.ef||0),tj:t.tj+(x.tj||0),ub:t.ub+(x.ub||0),rp:t.rp+(x.rp||0),ot:t.ot+ot(x),ing:t.ing+(x.ing||0)}),{ef:0,tj:0,ub:0,rp:0,ot:0,ing:0});
+      const dn=['dom','lun','mar','mié','jue','vie','sáb'];
+      const rowsC=[['<b>Total del periodo</b>',...[tot.ef,tot.tj,tot.ub,tot.rp,tot.ot,tot.ing].map(v=>`<b>${peso(v)}</b>`)],
+        ...DD.map(x=>[dn[pd(x.d).getUTCDay()]+' '+lbl(x.d),f(x.ef),f(x.tj),f(x.ub),f(x.rp),f(ot(x)),`<b>${peso(x.ing)}</b>`])];
+      h+=`<h2>Cierre de ventas</h2><div class="card"><div class="note">Ventas de cada día por forma de pago, como en el cierre de caja del Excel. «Otros» = Clip, Mercado Pago y Paywise. El total es la venta de Poster después de descuentos.</div><div style="max-height:460px;overflow:auto">`+table(['Día','Efectivo','Tarjeta','Uber','Rappi','Otros','Total ventas'],rowsC)+`</div></div>`;
+    }
+    if(ms_.length){
+      const cs=ms_.map(col),T={v:0,by:{},tg:0,r:0};BK.forEach(k=>T.by[k]=0);cs.forEach(c=>{T.v+=c.v;T.tg+=c.tg;T.r+=c.r;BK.forEach(k=>T.by[k]+=c.by[k])});
+      const all=ms_.length>1?[...cs,T]:cs, head=['',...ms_.map(m=>MESL[+m.slice(5)-1]),...(ms_.length>1?['Total']:[])];
+      const rw=[['<b>Ventas</b>',...all.map(c=>`<b>${peso(c.v)}</b>`)],
+        ...BK.map(k=>[k==='Sin clasificar'?'Gastos sin clasificar':'Gasto · '+k,...all.map(c=>peso(c.by[k]))]),
+        ['<b>Total gastos</b>',...all.map(c=>`<b>${peso(c.tg)}</b>`)],
+        ['<b>Resultado (ventas − gastos)</b>',...all.map(c=>`<b class="${c.r>=0?'pos':'neg'}">${peso(c.r)}</b>`)]];
+      h+=`<h2>Ventas vs. gastos</h2><div class="card"><div class="note">Ventas contra todos los gastos registrados del periodo elegido, estén o no clasificados. Se excluyen solo traspasos entre cuentas y gastos personales. Un mes con gastos sin cargar completos se ve mejor de lo real.</div>`+table(head,rw)+`</div>`;
+    }
+  }
+
   /* ACTUALIZACION */
 
   /* CAJA (cierres de caja + gasto vs meta) */
@@ -446,13 +479,18 @@ function bind(){
   const lb=$('#liveBtn');if(lb){lb.onclick=live;if(!lb.disabled&&!liveBusy&&!window._liveAuto){window._liveAuto=1;live()}}
 }
 function bar(){
-  const per=[['all','Todo'],...months.map(m=>[m,MESL[+m.slice(5)-1]]),['30d','30 días'],['7d','7 días']];
   let h='';
   if(DATA.branches.length>1)h+=`<div class="seg" role="group" aria-label="Sucursal">${[['ALL','Ambas'],['B','Brisas'],['S','San Miguel']].map(a=>`<button data-br="${a[0]}" aria-pressed="${st.br===a[0]}">${a[1]}</button>`).join('')}</div>`;
-  h+=`<div class="seg" role="group" aria-label="Periodo">${per.map(a=>`<button data-p="${a[0]}" aria-pressed="${st.per===a[0]}">${a[1]}</button>`).join('')}</div>`;
+  const allOn=st.per==='sel'&&mClosed.every(m=>st.ms.has(m))&&st.ms.size===mClosed.length;
+  h+=`<div class="seg" role="group" aria-label="Meses (puedes elegir varios)"><button data-all="1" aria-pressed="${allOn}">Meses cerrados</button>${mAvail.map(m=>`<button data-m="${m}" aria-pressed="${st.per==='sel'&&st.ms.has(m)}">${MESL[+m.slice(5)-1]}${mClosed.includes(m)?'':' (parcial)'}</button>`).join('')}${FULL?['30d','7d'].map(p=>`<button data-p="${p}" aria-pressed="${st.per===p}">${p==='30d'?'30 días':'7 días'}</button>`).join(''):''}</div>`;
   $('#bar').innerHTML=h;
   $('#bar').querySelectorAll('[data-br]').forEach(b=>b.onclick=()=>{st.br=b.dataset.br;bar();render()});
   $('#bar').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{st.per=b.dataset.p;bar();render()});
+  $('#bar').querySelectorAll('[data-all]').forEach(b=>b.onclick=()=>{st.per='sel';st.ms=new Set(mClosed);bar();render()});
+  $('#bar').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const m=b.dataset.m;
+    if(st.per!=='sel'){st.per='sel';st.ms=new Set([m])}
+    else if(st.ms.has(m)){if(st.ms.size>1)st.ms.delete(m)}else st.ms.add(m);
+    bar();render()});
 }
 $('#ttl').textContent=DATA.title;$('#sub').textContent=DATA.sub;
 $('#foot').innerHTML='Funky Panda · datos de Poster vía Make → Airtable · <span class="pend">Hecho por Sótano Bajo</span>';
