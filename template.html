@@ -206,7 +206,7 @@ function render(){
   let h='';
   // KPIs
   const kp=[['Ventas',peso(ing),`${P.dias} días con venta`],['Tickets',num(rec),'órdenes cobradas'],['Ticket promedio',peso(rec?ing/rec:0),'ventas ÷ tickets'],['Propinas',peso(sum(D,'prop')),'no incluidas en ventas']];
-  if(FULL||true)kp.push(['Margen operativo',pct(util,P.ing),FULL?'ver P&L abajo':'ver P&L abajo']);
+  if(FULL)kp.push(['Margen operativo',pct(util,P.ing),FULL?'ver P&L abajo':'ver P&L abajo']);
   h+=`<div class="kpis" style="margin-top:16px">${kp.map(k=>`<div class="card kpi"><div class="l">${k[0]}</div><div class="v">${k[1]}</div><div class="d">${k[2]}</div></div>`).join('')}</div>`;
   if(FULL)h+=liveCard();
 
@@ -346,7 +346,7 @@ function render(){
   }
 
   /* P&L: meses lado a lado; cada mes contra el anterior; % sobre ventas por concepto */
-  {
+  if(FULL){
     const mAll=months.slice(-4), mm=mAll.slice(-3).reverse();   // se calculan 4 meses para poder comparar el más viejo mostrado
     const plM=m=>plBlock(d=>d.slice(0,7)===m), lastM=months[months.length-1];
     const parcBanco=!!(M.bancoHasta&&M.bancoHasta<last);
