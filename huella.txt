@@ -1,4 +1,4 @@
-2027-01-01 13:14Z supabase
-mario 1ec4cd6dc00e7951
-brisas 48efa90b96e078b3
+2027-01-01 20:19Z supabase
+mario c3cafceb1003a11b
+brisas f3dafc2c8723059e
 socios 04283f9b89df035b
